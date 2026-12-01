@@ -1,10 +1,10 @@
-const CACHE_NAME = "pointage-coffeehouse-v1";
+const CACHE_NAME = "pointage-coffeehouse-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -29,7 +29,6 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Let Firestore / Google APIs go directly to network so real-time sync is never stale
   if (url.hostname.includes("firestore.googleapis.com") || url.hostname.includes("firebase")) {
     return;
   }
