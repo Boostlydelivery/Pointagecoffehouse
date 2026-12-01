@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pointage" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Pointage Coffeehouse — نظام الحضور والانصراف</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--surface);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+    }
+
+    .sync-badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .clock-box {
+      text-align: center;
+    }
+
+    .clock-time {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #60a5fa;
+      letter-spacing: 1px;
+      direction: ltr;
+    }
+
+    .clock-date {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      direction: ltr;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, input, select {
+      font-family: 'Cairo', sans-serif;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-light);
+    }
+
+    .btn-install {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #1e293b;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1150px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Kiosk */
+    .kiosk-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .kiosk-header h1 {
+      font-size: 1.65rem;
+      margin-bottom: 6px;
+    }
+
+    .kiosk-header p {
+      color: var(--text-muted);
+    }
+
+    .search-bar {
+      max-width: 460px;
+      margin: 0 auto 24px;
+    }
+
+    .search-bar input {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .employees-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .emp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .emp-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+    }
+
+    .emp-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin: 0 auto 12px;
+    }
+
+    .emp-name {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .emp-role {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .status-in {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-out {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .status-absent {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 430px;
+      padding: 24px;
+      text-align: center;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: var(--surface-light);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      transition: 0.15s;
+    }
+
+    .pin-dot.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.1);
+    }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+
+    .num-btn {
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.35rem;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .num-btn:active {
+      background: var(--primary);
+    }
+
+    .error-msg {
+      color: #f87171;
+      font-size: 0.9rem;
+      min-height: 22px;
+      margin-top: 10px;
+    }
+
+    .camera-box {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #020617;
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 14px 0;
+      position: relative;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .camera-fallback {
+      padding: 20px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .action-big-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 1.15rem;
+      border-radius: 14px;
+      color: white;
+      margin-top: 8px;
+    }
+
+    .btn-checkin { background: var(--success); }
+    .btn-checkout { background: var(--danger); }
+
+    /* Dashboard */
+    .top-bar-dashboard {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .date-filter-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .date-filter-box input[type="date"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      direction: ltr;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .stat-card.clickable {
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .stat-card.clickable:hover {
+      transform: translateY(-2px);
+      border-color: var(--warning);
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 10px;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .selfie-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid input, .form-grid select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .absent-list-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 10px;
+      text-align: right;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #022c22;
+      font-weight: 800;
+      padding: 13px 24px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 200;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">⏱️</div>
+      <div>Pointage Coffeehouse</div>
+      <span class="sync-badge" id="syncBadge">جاري الاتصال بـ Firebase...</span>
+    </div>
+    <div class="clock-box">
+      <div class="clock-time" id="liveClock">00:00:00</div>
+      <div class="clock-date" id="liveDate">01/12/2026</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-install" id="installAppBtn" style="display:none;" onclick="installPWA()">📲 تثبيت التطبيق</button>
+      <button class="btn-outline" id="supervisorBtn" onclick="openPinModal('supervisor')">لوحة المسؤول (0208) 🛡️</button>
+      <button class="btn-outline" id="adminBtn" onclick="openPinModal('admin')">لوحة المدير (0102) 🔒</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- KIOSK VIEW -->
+    <section id="kioskView" class="view active">
+      <div class="kiosk-header">
+        <h1>سجّل حضورك أو انصرافك</h1>
+        <p>اختر اسمك من القائمة ثم أدخل رمزك السري والتقط صورة سيلفي</p>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 ابحث عن اسمك أو وظيفتك..." oninput="renderEmployees()" />
+      </div>
+
+      <div class="employees-grid" id="employeesGrid"></div>
+    </section>
+
+    <!-- ADMIN DASHBOARD (PIN: 0102) -->
+    <section id="adminView" class="view">
+      <div class="top-bar-dashboard">
+        <h2>لوحة تحكم المدير</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div class="date-filter-box">
+            <label for="reportDateInput">تاريخ التقرير:</label>
+            <input type="date" id="reportDateInput" onchange="renderAdminDashboard()" />
+          </div>
+          <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">إجمالي العمال</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">على رأس العمل في هذا التاريخ 🟢</div>
+          <div class="stat-value" style="color:#34d399;" id="statActive">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">أنهوا دوامهم 🔵</div>
+          <div class="stat-value" style="color:#60a5fa;" id="statCompleted">0</div>
+        </div>
+        <div class="stat-card clickable" onclick="openNotAttendedModal()" title="اضغط لعرض الأسماء">
+          <div class="stat-label">لم يحضروا اليوم (اضغط للعرض) ⚪</div>
+          <div class="stat-value" style="color:#fbbf24;" id="statNotAttended">0</div>
+        </div>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" id="tabLogsBtn" onclick="switchAdminTab('logs')">سجل الحضور والانصراف</button>
+        <button class="tab-btn" id="tabAbsencesAdminBtn" onclick="switchAdminTab('absences')">الغيابات والتعويضات</button>
+        <button class="tab-btn" id="tabManageBtn" onclick="switchAdminTab('manage')">إدارة العمال وتعديل بياناتهم</button>
+      </div>
+
+      <!-- Logs Tab -->
+      <div id="adminLogsTab" class="panel-card">
+        <table>
+          <thead>
+            <tr>
+              <th>العامل</th>
+              <th>وقت الدخول</th>
+              <th>سيلفي الدخول</th>
+              <th>وقت الخروج</th>
+              <th>سيلفي الخروج</th>
+              <th>مدة العمل</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Absences View in Admin -->
+      <div id="adminAbsencesTab" class="panel-card" style="display:none;">
+        <h3 style="margin-bottom:14px;">سجل الغيابات والعمال المعوّضين للتاريخ المحدد</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>العامل الغائب</th>
+              <th>سبب الغياب</th>
+              <th>العامل المعوّض</th>
+              <th>وقت التسجيل</th>
+            </tr>
+          </thead>
+          <tbody id="adminAbsencesBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Manage Employees Tab -->
+      <div id="adminManageTab" class="panel-card" style="display:none;">
+        <h3 style="margin-bottom:14px;">إضافة عامل جديد</h3>
+        <div class="form-grid">
+          <input type="text" id="newEmpName" placeholder="الاسم الكامل للعامل" />
+          <input type="text" id="newEmpRole" placeholder="المسمى الوظيفي" />
+          <input type="text" id="newEmpPin" maxlength="4" inputmode="numeric" placeholder="رمز سري (4 أرقام)" />
+          <button class="btn-primary" onclick="addEmployee()">+ إضافة العامل</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>المسمى الوظيفي</th>
+              <th>الرمز السري</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="manageTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SUPERVISOR DASHBOARD (PIN: 0208) -->
+    <section id="supervisorView" class="view">
+      <div class="top-bar-dashboard">
+        <h2>لوحة المسؤول — تسجيل الغياب والتعويض</h2>
+        <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin-bottom:14px;">تسجيل غياب عامل</h3>
+        <div class="form-grid">
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">التاريخ</label>
+            <input type="date" id="absDate" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">العامل الغائب</label>
+            <select id="absEmployeeSelect"></select>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">سبب الغياب</label>
+            <input type="text" id="absReason" placeholder="مثال: مرض، إجازة، ظرف عائلي..." />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">العامل المعوّض (اختياري)</label>
+            <select id="absReplacementSelect"></select>
+          </div>
+        </div>
+        <button class="btn-warning" onclick="recordAbsence()">حفظ تسجيل الغياب</button>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin-bottom:14px;">الغيابات المسجلة مؤخراً</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>العامل الغائب</th>
+              <th>سبب الغياب</th>
+              <th>العامل المعوّض</th>
+              <th>حذف</th>
+            </tr>
+          </thead>
+          <tbody id="supervisorAbsencesBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIN MODAL -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal-card">
+      <button class="close-modal" onclick="closePinModal()">✕</button>
+      <h3 id="pinModalTitle">أدخل الرمز السري</h3>
+      <p id="pinModalSubtitle" style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;"></p>
+
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <div class="numpad">
+        <button class="num-btn" onclick="pressNum('1')">1</button>
+        <button class="num-btn" onclick="pressNum('2')">2</button>
+        <button class="num-btn" onclick="pressNum('3')">3</button>
+        <button class="num-btn" onclick="pressNum('4')">4</button>
+        <button class="num-btn" onclick="pressNum('5')">5</button>
+        <button class="num-btn" onclick="pressNum('6')">6</button>
+        <button class="num-btn" onclick="pressNum('7')">7</button>
+        <button class="num-btn" onclick="pressNum('8')">8</button>
+        <button class="num-btn" onclick="pressNum('9')">9</button>
+        <button class="num-btn" style="font-size:0.95rem;" onclick="clearPin()">مسح</button>
+        <button class="num-btn" onclick="pressNum('0')">0</button>
+        <button class="num-btn" style="font-size:1rem;" onclick="backspacePin()">⌫</button>
+      </div>
+
+      <div class="error-msg" id="pinError"></div>
+    </div>
+  </div>
+
+  <!-- SELFIE & ACTION MODAL -->
+  <div class="modal-backdrop" id="actionModal">
+    <div class="modal-card">
+      <button class="close-modal" onclick="closeActionModal()">✕</button>
+      <h3 id="actionEmpName">مرحباً</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin-top:4px;">يرجى النظر للكاميرا لتوثيق العملية بصورة سيلفي</p>
+
+      <div class="camera-box">
+        <video id="videoPreview" autoplay playsinline></video>
+        <div class="camera-fallback" id="cameraFallback" style="display:none;">
+          📷 الكاميرا غير متاحة في هذا المتصفح، سيتم إنشاء صورة توثيق تلقائية للتجربة.
+        </div>
+      </div>
+
+      <button id="confirmActionBtn" class="action-big-btn btn-checkin" onclick="submitAttendance()">
+        تسجيل حضور الآن
+      </button>
+    </div>
+  </div>
+
+  <!-- EDIT EMPLOYEE MODAL -->
+  <div class="modal-backdrop" id="editEmpModal">
+    <div class="modal-card">
+      <button class="close-modal" onclick="closeEditEmpModal()">✕</button>
+      <h3 style="margin-bottom:16px;">تعديل بيانات العامل</h3>
+      <input type="hidden" id="editEmpId" />
+      <div style="text-align:right; margin-bottom:12px;">
+        <label style="font-size:0.85rem; color:var(--text-muted);">الاسم الكامل</label>
+        <input type="text" id="editEmpName" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); margin-top:4px;" />
+      </div>
+      <div style="text-align:right; margin-bottom:12px;">
+        <label style="font-size:0.85rem; color:var(--text-muted);">المسمى الوظيفي</label>
+        <input type="text" id="editEmpRole" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); margin-top:4px;" />
+      </div>
+      <div style="text-align:right; margin-bottom:18px;">
+        <label style="font-size:0.85rem; color:var(--text-muted);">الرمز السري (4 أرقام)</label>
+        <input type="text" id="editEmpPin" maxlength="4" inputmode="numeric" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); margin-top:4px;" />
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="saveEditedEmployee()">حفظ التعديلات</button>
+    </div>
+  </div>
+
+  <!-- NOT ATTENDED MODAL -->
+  <div class="modal-backdrop" id="notAttendedModal">
+    <div class="modal-card">
+      <button class="close-modal" onclick="document.getElementById('notAttendedModal').classList.remove('open')">✕</button>
+      <h3 style="margin-bottom:6px;">العمال الذين لم يحضروا</h3>
+      <p id="notAttendedDateLabel" style="color:var(--text-muted); font-size:0.88rem; margin-bottom:16px;"></p>
+      <div id="notAttendedList"></div>
+    </div>
+  </div>
+
+  <!-- PHOTO PREVIEW MODAL -->
+  <div class="modal-backdrop" id="photoModal" onclick="this.classList.remove('open')">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">صورة التوثيق</h3>
+      <img id="fullPhotoImg" src="" style="width:100%; border-radius:14px;" />
+    </div>
+  </div>
+
+  <div class="toast" id="toast">تم التنفيذ بنجاح</div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. FIREBASE CONFIGURATION (Pointagecoffehouse)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBwQ42fgnnaWBvwv64xSTjTTM1prT-H4uI",
+      authDomain: "pointagecoffehouse.firebaseapp.com",
+      projectId: "pointagecoffehouse",
+      storageBucket: "pointagecoffehouse.firebasestorage.app",
+      messagingSenderId: "526429961242",
+      appId: "1:526429961242:web:7c05400deabc34464d25a3"
+    };
+
+    const ADMIN_PIN = "0102";
+    const SUPERVISOR_PIN = "0208";
+
+    const defaultEmployees = [
+      { id: "e1", name: "أحمد المنصور", role: "باريستا", pin: "1111" },
+      { id: "e2", name: "سارة العلي", role: "محاسبة", pin: "2222" },
+      { id: "e3", name: "خالد يوسف", role: "معدّ قهوة", pin: "3333" },
+      { id: "e4", name: "مريم حسن", role: "خدمة زبائن", pin: "4444" }
+    ];
+
+    let employees = JSON.parse(localStorage.getItem("att_employees")) || [...defaultEmployees];
+    let logs = JSON.parse(localStorage.getItem("att_logs")) || [];
+    let absences = JSON.parse(localStorage.getItem("att_absences")) || [];
+
+    let db = null;
+    let useFirebase = false;
+
+    function initFirebase() {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        useFirebase = true;
+        document.getElementById("syncBadge").textContent = "متصل بـ Firebase (مزامنة فورية)";
+        document.getElementById("syncBadge").style.background = "rgba(16, 185, 129, 0.15)";
+        document.getElementById("syncBadge").style.color = "#34d399";
+
+        db.collection("employees").onSnapshot(snap => {
+          if (!snap.empty) {
+            employees = snap.docs.map(d => d.data());
+            localStorage.setItem("att_employees", JSON.stringify(employees));
+            refreshAllViews();
+          } else {
+            defaultEmployees.forEach(emp => db.collection("employees").doc(emp.id).set(emp));
+          }
+        }, err => {
+          console.error("Firestore employees error:", err);
+          setOfflineBadge();
+        });
+
+        db.collection("logs").orderBy("checkInTime", "desc").onSnapshot(snap => {
+          logs = snap.docs.map(d => d.data());
+          localStorage.setItem("att_logs", JSON.stringify(logs));
+          refreshAllViews();
+        }, err => {
+          console.error("Firestore logs error:", err);
+        });
+
+        db.collection("absences").orderBy("createdAt", "desc").onSnapshot(snap => {
+          absences = snap.docs.map(d => d.data());
+          localStorage.setItem("att_absences", JSON.stringify(absences));
+          refreshAllViews();
+        }, err => {
+          console.error("Firestore absences error:", err);
+        });
+      } catch (e) {
+        console.error("Firebase init error:", e);
+        setOfflineBadge();
+      }
+    }
+
+    function setOfflineBadge() {
+      document.getElementById("syncBadge").textContent = "وضع محلي (تحقق من Firestore)";
+      document.getElementById("syncBadge").style.background = "rgba(245, 158, 11, 0.15)";
+      document.getElementById("syncBadge").style.color = "#fbbf24";
+    }
+
+    function saveLocal() {
+      localStorage.setItem("att_employees", JSON.stringify(employees));
+      localStorage.setItem("att_logs", JSON.stringify(logs));
+      localStorage.setItem("att_absences", JSON.stringify(absences));
+    }
+
+    function upsertEmployee(emp) {
+      const idx = employees.findIndex(e => e.id === emp.id);
+      if (idx > -1) employees[idx] = emp;
+      else employees.push(emp);
+      saveLocal();
+      if (useFirebase) db.collection("employees").doc(emp.id).set(emp);
+      refreshAllViews();
+    }
+
+    function removeEmployeeById(empId) {
+      employees = employees.filter(e => e.id !== empId);
+      saveLocal();
+      if (useFirebase) db.collection("employees").doc(empId).delete();
+      refreshAllViews();
+    }
+
+    function upsertLog(log) {
+      const idx = logs.findIndex(l => l.id === log.id);
+      if (idx > -1) logs[idx] = log;
+      else logs.unshift(log);
+      saveLocal();
+      if (useFirebase) db.collection("logs").doc(log.id).set(log);
+      refreshAllViews();
+    }
+
+    function addAbsenceRecord(rec) {
+      absences.unshift(rec);
+      saveLocal();
+      if (useFirebase) db.collection("absences").doc(rec.id).set(rec);
+      refreshAllViews();
+    }
+
+    function removeAbsenceById(id) {
+      absences = absences.filter(a => a.id !== id);
+      saveLocal();
+      if (useFirebase) db.collection("absences").doc(id).delete();
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 2. LATIN NUMBERS & FORMATTING HELPERS
+    // =========================================================================
+    function getTodayStr() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatTimeLatin(isoStr) {
+      if (!isoStr) return "—";
+      return new Date(isoStr).toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function formatDateLatin(dateStr) {
+      if (!dateStr) return "";
+      const [y, m, d] = dateStr.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function calcDurationLatin(inIso, outIso) {
+      if (!inIso) return "—";
+      const start = new Date(inIso);
+      const end = outIso ? new Date(outIso) : new Date();
+      const diffMins = Math.max(0, Math.floor((end - start) / 60000));
+      const hrs = Math.floor(diffMins / 60);
+      const mins = diffMins % 60;
+      return `${hrs}h ${mins}m` + (outIso ? "" : " (جاري)");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("en-GB");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      document.getElementById("liveDate").textContent = `${dd}/${mm}/${yyyy}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    document.getElementById("reportDateInput").value = getTodayStr();
+    document.getElementById("absDate").value = getTodayStr();
+
+    // =========================================================================
+    // 3. KIOSK RENDERING
+    // =========================================================================
+    function getEmployeeOpenSession(empId, dateStr = getTodayStr()) {
+      return logs.find(l => l.empId === empId && l.date === dateStr && !l.checkOutTime);
+    }
+
+    function isEmployeeAbsentOnDate(empId, dateStr) {
+      return absences.some(a => a.empId === empId && a.date === dateStr);
+    }
+
+    function renderEmployees() {
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("employeesGrid");
+      grid.innerHTML = "";
+      const today = getTodayStr();
+
+      const filtered = employees.filter(e =>
+        e.name.toLowerCase().includes(query) || e.role.toLowerCase().includes(query)
+      );
+
+      filtered.forEach(emp => {
+        const openSession = getEmployeeOpenSession(emp.id, today);
+        const absent = isEmployeeAbsentOnDate(emp.id, today);
+
+        let badgeClass = "status-out";
+        let badgeText = "خارج العمل";
+        if (openSession) {
+          badgeClass = "status-in";
+          badgeText = "حاضر في العمل";
+        } else if (absent) {
+          badgeClass = "status-absent";
+          badgeText = "مسجل غياب اليوم";
+        }
+
+        const card = document.createElement("div");
+        card.className = "emp-card";
+        card.onclick = () => openPinModal("employee", emp);
+
+        card.innerHTML = `
+          <div class="emp-avatar">${emp.name.charAt(0)}</div>
+          <div class="emp-name">${emp.name}</div>
+          <div class="emp-role">${emp.role}</div>
+          <span class="status-pill ${badgeClass}">${badgeText}</span>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 4. PIN PAD LOGIC
+    // =========================================================================
+    let currentPinInput = "";
+    let pinMode = "employee";
+    let selectedEmployee = null;
+
+    function openPinModal(mode, emp = null) {
+      pinMode = mode;
+      selectedEmployee = emp;
+      currentPinInput = "";
+      document.getElementById("pinError").textContent = "";
+
+      if (mode === "admin") {
+        document.getElementById("pinModalTitle").textContent = "دخول لوحة المدير";
+        document.getElementById("pinModalSubtitle").textContent = "أدخل رمز المدير (0102)";
+      } else if (mode === "supervisor") {
+        document.getElementById("pinModalTitle").textContent = "دخول لوحة المسؤول";
+        document.getElementById("pinModalSubtitle").textContent = "أدخل رمز المسؤول (0208)";
+      } else {
+        document.getElementById("pinModalTitle").textContent = emp.name;
+        document.getElementById("pinModalSubtitle").textContent = "أدخل رمزك السري الخاص (4 أرقام)";
+      }
+
+      updatePinDots();
+      document.getElementById("pinModal").classList.add("open");
+    }
+
+    function closePinModal() {
+      document.getElementById("pinModal").classList.remove("open");
+    }
+
+    function pressNum(num) {
+      if (currentPinInput.length >= 4) return;
+      currentPinInput += num;
+      updatePinDots();
+      if (currentPinInput.length === 4) {
+        setTimeout(verifyPin, 140);
+      }
+    }
+
+    function backspacePin() {
+      currentPinInput = currentPinInput.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPin() {
+      currentPinInput = "";
+      document.getElementById("pinError").textContent = "";
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll("#pinDots .pin-dot");
+      dots.forEach((dot, idx) => dot.classList.toggle("filled", idx < currentPinInput.length));
+    }
+
+    function verifyPin() {
+      if (pinMode === "admin") {
+        if (currentPinInput === ADMIN_PIN) {
+          closePinModal();
+          switchView("adminView");
+          renderAdminDashboard();
+        } else {
+          showPinError("رمز المدير غير صحيح");
+        }
+      } else if (pinMode === "supervisor") {
+        if (currentPinInput === SUPERVISOR_PIN) {
+          closePinModal();
+          switchView("supervisorView");
+          renderSupervisorView();
+        } else {
+          showPinError("رمز المسؤول غير صحيح");
+        }
+      } else if (pinMode === "employee") {
+        if (currentPinInput === selectedEmployee.pin) {
+          closePinModal();
+          openActionModal(selectedEmployee);
+        } else {
+          showPinError("الرمز السري غير صحيح");
+        }
+      }
+    }
+
+    function showPinError(msg) {
+      document.getElementById("pinError").textContent = msg;
+      currentPinInput = "";
+      updatePinDots();
+    }
+
+    // =========================================================================
+    // 5. CAMERA & ATTENDANCE SUBMISSION
+    // =========================================================================
+    let cameraStream = null;
+    let cameraAvailable = false;
+
+    async function openActionModal(emp) {
+      const openSession = getEmployeeOpenSession(emp.id);
+      const btn = document.getElementById("confirmActionBtn");
+
+      document.getElementById("actionEmpName").textContent = `مرحباً، ${emp.name}`;
+      if (openSession) {
+        btn.textContent = "📸 التقط سيلفي وسجّل الخروج";
+        btn.className = "action-big-btn btn-checkout";
+      } else {
+        btn.textContent = "📸 التقط سيلفي وسجّل الحضور";
+        btn.className = "action-big-btn btn-checkin";
+      }
+
+      document.getElementById("actionModal").classList.add("open");
+      await startCamera();
+    }
+
+    async function startCamera() {
+      const video = document.getElementById("videoPreview");
+      const fallback = document.getElementById("cameraFallback");
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        video.srcObject = cameraStream;
+        video.style.display = "block";
+        fallback.style.display = "none";
+        cameraAvailable = true;
+      } catch (err) {
+        video.style.display = "none";
+        fallback.style.display = "block";
+        cameraAvailable = false;
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+    }
+
+    function closeActionModal() {
+      stopCamera();
+      document.getElementById("actionModal").classList.remove("open");
+    }
+
+    function captureSelfie(empName, actionType) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 240;
+      canvas.height = 180;
+      const ctx = canvas.getContext("2d");
+
+      if (cameraAvailable) {
+        const video = document.getElementById("videoPreview");
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 15px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("صورة محاكاة للتجربة", 120, 75);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "13px Cairo, sans-serif";
+        ctx.fillText(`${empName} - ${actionType}`, 120, 105);
+      }
+      return canvas.toDataURL("image/jpeg", 0.55);
+    }
+
+    function submitAttendance() {
+      const nowIso = new Date().toISOString();
+      const today = getTodayStr();
+      const openSession = getEmployeeOpenSession(selectedEmployee.id, today);
+
+      if (openSession) {
+        const photo = captureSelfie(selectedEmployee.name, "خروج");
+        const updated = { ...openSession, checkOutTime: nowIso, checkOutPhoto: photo };
+        upsertLog(updated);
+        showToast(`تم تسجيل خروج ${selectedEmployee.name}`);
+      } else {
+        const photo = captureSelfie(selectedEmployee.name, "حضور");
+        const newLog = {
+          id: "log_" + Date.now(),
+          empId: selectedEmployee.id,
+          empName: selectedEmployee.name,
+          date: today,
+          checkInTime: nowIso,
+          checkInPhoto: photo,
+          checkOutTime: null,
+          checkOutPhoto: null
+        };
+        upsertLog(newLog);
+        showToast(`تم تسجيل حضور ${selectedEmployee.name}`);
+      }
+
+      closeActionModal();
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & ADMIN DASHBOARD
+    // =========================================================================
+    function switchView(viewId) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+    }
+
+    function returnToKiosk() {
+      switchView("kioskView");
+      renderEmployees();
+    }
+
+    function switchAdminTab(tab) {
+      document.getElementById("tabLogsBtn").classList.toggle("active", tab === "logs");
+      document.getElementById("tabAbsencesAdminBtn").classList.toggle("active", tab === "absences");
+      document.getElementById("tabManageBtn").classList.toggle("active", tab === "manage");
+
+      document.getElementById("adminLogsTab").style.display = tab === "logs" ? "block" : "none";
+      document.getElementById("adminAbsencesTab").style.display = tab === "absences" ? "block" : "none";
+      document.getElementById("adminManageTab").style.display = tab === "manage" ? "block" : "none";
+    }
+
+    function getNotAttendedEmployees(dateStr) {
+      const dateLogs = logs.filter(l => l.date === dateStr);
+      const attendedIds = new Set(dateLogs.map(l => l.empId));
+      return employees.filter(e => !attendedIds.has(e.id));
+    }
+
+    function renderAdminDashboard() {
+      const selectedDate = document.getElementById("reportDateInput").value || getTodayStr();
+      const dayLogs = logs.filter(l => l.date === selectedDate);
+
+      const activeEmpIds = new Set(dayLogs.filter(l => !l.checkOutTime).map(l => l.empId));
+      const completedEmpIds = new Set(
+        dayLogs.filter(l => l.checkOutTime && !activeEmpIds.has(l.empId)).map(l => l.empId)
+      );
+      const notAttended = getNotAttendedEmployees(selectedDate);
+
+      document.getElementById("statTotal").textContent = String(employees.length);
+      document.getElementById("statActive").textContent = String(activeEmpIds.size);
+      document.getElementById("statCompleted").textContent = String(completedEmpIds.size);
+      document.getElementById("statNotAttended").textContent = String(notAttended.length);
+
+      const tbody = document.getElementById("logsTableBody");
+      tbody.innerHTML = "";
+      if (dayLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:22px;">لا توجد حركات مسجلة في تاريخ ${formatDateLatin(selectedDate)}</td></tr>`;
+      } else {
+        dayLogs.forEach(log => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${log.empName}</strong></td>
+            <td style="direction:ltr; text-align:right;">${formatTimeLatin(log.checkInTime)}</td>
+            <td>${log.checkInPhoto ? `<img src="${log.checkInPhoto}" class="selfie-thumb" onclick="viewPhoto('${log.checkInPhoto}')" />` : "—"}</td>
+            <td style="direction:ltr; text-align:right;">${formatTimeLatin(log.checkOutTime)}</td>
+            <td>${log.checkOutPhoto ? `<img src="${log.checkOutPhoto}" class="selfie-thumb" onclick="viewPhoto('${log.checkOutPhoto}')" />` : "—"}</td>
+            <td style="direction:ltr; text-align:right;">${calcDurationLatin(log.checkInTime, log.checkOutTime)}</td>
+            <td>
+              ${!log.checkOutTime
+                ? `<button class="btn-outline" style="color:#f87171; border-color:#ef4444; padding:5px 10px; font-size:0.8rem;" onclick="forceCheckout('${log.id}')">إغلاق الجلسة</button>`
+                : `<span class="status-pill status-out">مكتمل</span>`
+              }
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      const absBody = document.getElementById("adminAbsencesBody");
+      absBody.innerHTML = "";
+      const dayAbsences = absences.filter(a => a.date === selectedDate);
+      if (dayAbsences.length === 0) {
+        absBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد غيابات مسجلة في هذا التاريخ</td></tr>`;
+      } else {
+        dayAbsences.forEach(a => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${a.empName}</strong></td>
+            <td>${a.reason || "—"}</td>
+            <td>${a.replacementName ? `<span class="status-pill status-in">${a.replacementName}</span>` : "لا يوجد"}</td>
+            <td style="direction:ltr; text-align:right;">${formatTimeLatin(a.createdAt)}</td>
+          `;
+          absBody.appendChild(tr);
+        });
+      }
+
+      const manageBody = document.getElementById("manageTableBody");
+      manageBody.innerHTML = "";
+      employees.forEach(emp => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${emp.name}</strong></td>
+          <td>${emp.role}</td>
+          <td style="direction:ltr; text-align:right;"><code>${emp.pin}</code></td>
+          <td style="display:flex; gap:8px;">
+            <button class="btn-outline" style="color:#60a5fa; border-color:#3b82f6; padding:5px 10px; font-size:0.8rem;" onclick="openEditEmployeeModal('${emp.id}')">تعديل</button>
+            <button class="btn-outline" style="color:#f87171; border-color:#ef4444; padding:5px 10px; font-size:0.8rem;" onclick="deleteEmployee('${emp.id}')">حذف</button>
+          </td>
+        `;
+        manageBody.appendChild(tr);
+      });
+    }
+
+    function openNotAttendedModal() {
+      const selectedDate = document.getElementById("reportDateInput").value || getTodayStr();
+      const list = getNotAttendedEmployees(selectedDate);
+      document.getElementById("notAttendedDateLabel").textContent = `التاريخ: ${formatDateLatin(selectedDate)} — العدد: ${list.length}`;
+
+      const container = document.getElementById("notAttendedList");
+      container.innerHTML = "";
+
+      if (list.length === 0) {
+        container.innerHTML = `<p style="color:#34d399; padding:12px;">جميع العمال سجلوا حضوراً في هذا التاريخ.</p>`;
+      } else {
+        list.forEach(emp => {
+          const absRec = absences.find(a => a.empId === emp.id && a.date === selectedDate);
+          const div = document.createElement("div");
+          div.className = "absent-list-item";
+          div.innerHTML = `
+            <div>
+              <strong>${emp.name}</strong>
+              <div style="font-size:0.82rem; color:var(--text-muted);">${emp.role}</div>
+            </div>
+            <div>
+              ${absRec
+                ? `<span class="status-pill status-absent">غياب (${absRec.reason || "بدون سبب"})</span>`
+                : `<span class="status-pill status-out">لم يسجل بعد</span>`
+              }
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      }
+
+      document.getElementById("notAttendedModal").classList.add("open");
+    }
+
+    function forceCheckout(logId) {
+      const log = logs.find(l => l.id === logId);
+      if (log) {
+        upsertLog({ ...log, checkOutTime: new Date().toISOString() });
+        showToast("تم إغلاق الجلسة");
+      }
+    }
+
+    function addEmployee() {
+      const name = document.getElementById("newEmpName").value.trim();
+      const role = document.getElementById("newEmpRole").value.trim() || "موظف";
+      const pin = document.getElementById("newEmpPin").value.trim();
+
+      if (!name || !/^\d{4}$/.test(pin)) {
+        alert("يرجى إدخال اسم العامل ورمز سري مكوّن من 4 أرقام إنجليزية (مثال: 1234).");
+        return;
+      }
+
+      upsertEmployee({ id: "e_" + Date.now(), name, role, pin });
+      document.getElementById("newEmpName").value = "";
+      document.getElementById("newEmpRole").value = "";
+      document.getElementById("newEmpPin").value = "";
+      showToast("تمت إضافة العامل");
+    }
+
+    function openEditEmployeeModal(empId) {
+      const emp = employees.find(e => e.id === empId);
+      if (!emp) return;
+      document.getElementById("editEmpId").value = emp.id;
+      document.getElementById("editEmpName").value = emp.name;
+      document.getElementById("editEmpRole").value = emp.role;
+      document.getElementById("editEmpPin").value = emp.pin;
+      document.getElementById("editEmpModal").classList.add("open");
+    }
+
+    function closeEditEmpModal() {
+      document.getElementById("editEmpModal").classList.remove("open");
+    }
+
+    function saveEditedEmployee() {
+      const id = document.getElementById("editEmpId").value;
+      const name = document.getElementById("editEmpName").value.trim();
+      const role = document.getElementById("editEmpRole").value.trim() || "موظف";
+      const pin = document.getElementById("editEmpPin").value.trim();
+
+      if (!name || !/^\d{4}$/.test(pin)) {
+        alert("يرجى إدخال اسم صحيح ورمز سري من 4 أرقام.");
+        return;
+      }
+
+      upsertEmployee({ id, name, role, pin });
+      closeEditEmpModal();
+      showToast("تم تحديث بيانات العامل");
+    }
+
+    function deleteEmployee(empId) {
+      if (!confirm("هل أنت متأكد من حذف هذا العامل؟")) return;
+      removeEmployeeById(empId);
+      showToast("تم حذف العامل");
+    }
+
+    // =========================================================================
+    // 7. SUPERVISOR VIEW (PIN: 0208)
+    // =========================================================================
+    function renderSupervisorView() {
+      const empSelect = document.getElementById("absEmployeeSelect");
+      const repSelect = document.getElementById("absReplacementSelect");
+
+      empSelect.innerHTML = employees.map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join("");
+      repSelect.innerHTML = `<option value="">-- بدون عامل معوّض --</option>` +
+        employees.map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join("");
+
+      const tbody = document.getElementById("supervisorAbsencesBody");
+      tbody.innerHTML = "";
+
+      if (absences.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد غيابات مسجلة</td></tr>`;
+      } else {
+        absences.forEach(a => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td style="direction:ltr; text-align:right;">${formatDateLatin(a.date)}</td>
+            <td><strong>${a.empName}</strong></td>
+            <td>${a.reason || "—"}</td>
+            <td>${a.replacementName || "—"}</td>
+            <td><button class="btn-outline" style="color:#f87171; padding:4px 10px; font-size:0.8rem;" onclick="deleteAbsence('${a.id}')">حذف</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function recordAbsence() {
+      const date = document.getElementById("absDate").value || getTodayStr();
+      const empId = document.getElementById("absEmployeeSelect").value;
+      const reason = document.getElementById("absReason").value.trim() || "غير محدد";
+      const repId = document.getElementById("absReplacementSelect").value;
+
+      if (!empId) return;
+      if (repId && repId === empId) {
+        alert("لا يمكن اختيار نفس العامل الغائب ليكون معوّضاً لنفسه.");
+        return;
+      }
+
+      const emp = employees.find(e => e.id === empId);
+      const rep = repId ? employees.find(e => e.id === repId) : null;
+
+      addAbsenceRecord({
+        id: "abs_" + Date.now(),
+        date,
+        empId: emp.id,
+        empName: emp.name,
+        reason,
+        replacementId: rep ? rep.id : null,
+        replacementName: rep ? rep.name : null,
+        createdAt: new Date().toISOString()
+      });
+
+      document.getElementById("absReason").value = "";
+      showToast(`تم تسجيل غياب ${emp.name}`);
+    }
+
+    function deleteAbsence(id) {
+      if (!confirm("حذف سجل الغياب هذا؟")) return;
+      removeAbsenceById(id);
+      showToast("تم حذف سجل الغياب");
+    }
+
+    // =========================================================================
+    // 8. PWA SERVICE WORKER & INSTALL PROMPT
+    // =========================================================================
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("installAppBtn").style.display = "inline-block";
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("installAppBtn").style.display = "none";
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW error:", err));
+      });
+    }
+
+    // =========================================================================
+    // 9. SHARED HELPERS & INIT
+    // =========================================================================
+    function viewPhoto(src) {
+      document.getElementById("fullPhotoImg").src = src;
+      document.getElementById("photoModal").classList.add("open");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 2800);
+    }
+
+    function refreshAllViews() {
+      renderEmployees();
+      if (document.getElementById("adminView").classList.contains("active")) {
+        renderAdminDashboard();
+      }
+      if (document.getElementById("supervisorView").classList.contains("active")) {
+        renderSupervisorView();
+      }
+    }
+
+    initFirebase();
+    renderEmployees();
+  </script>
+</body>
+</html>
