@@ -579,6 +579,56 @@
       cursor: pointer;
     }
 
+    .finance-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .period-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .period-btn {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    .period-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .range-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .range-box input[type="date"] {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      direction: ltr;
+    }
+
     .toast {
       position: fixed;
       bottom: 24px;
@@ -665,6 +715,7 @@
       <div class="admin-tabs">
         <button class="tab-btn active" id="tabLogsBtn" onclick="switchAdminTab('logs')">سجل الحضور والانصراف</button>
         <button class="tab-btn" id="tabAbsencesAdminBtn" onclick="switchAdminTab('absences')">الغيابات والتعويضات</button>
+        <button class="tab-btn" id="tabFinanceAdminBtn" onclick="switchAdminTab('finance')">المدخول والمصاريف 💰</button>
         <button class="tab-btn" id="tabManageBtn" onclick="switchAdminTab('manage')">إدارة العمال وتعديل بياناتهم</button>
       </div>
 
@@ -699,6 +750,57 @@
             </tr>
           </thead>
           <tbody id="adminAbsencesBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Finance View in Admin -->
+      <div id="adminFinanceTab" class="panel-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <div>
+            <h3>الإحصاءات المالية (يومي / أسبوعي / شهري / فترة مخصصة)</h3>
+            <p id="financePeriodLabel" style="color:var(--text-muted); font-size:0.88rem; margin-top:4px;"></p>
+          </div>
+          <div class="period-tabs" style="margin-bottom:0;">
+            <button class="period-btn active" id="finPeriodDay" onclick="setFinancePeriod('day')">اليوم المحدد</button>
+            <button class="period-btn" id="finPeriodWeek" onclick="setFinancePeriod('week')">أسبوعي (7 أيام)</button>
+            <button class="period-btn" id="finPeriodMonth" onclick="setFinancePeriod('month')">شهري (30 يوماً)</button>
+            <button class="period-btn" id="finPeriodCustom" onclick="setFinancePeriod('custom')">من — إلى</button>
+          </div>
+        </div>
+
+        <div class="range-box" id="customRangeBox">
+          <label for="finFromDate">من تاريخ:</label>
+          <input type="date" id="finFromDate" onchange="renderAdminFinance()" />
+          <label for="finToDate">إلى تاريخ:</label>
+          <input type="date" id="finToDate" onchange="renderAdminFinance()" />
+        </div>
+
+        <div class="finance-summary-grid">
+          <div class="stat-card">
+            <div class="stat-label">إجمالي المدخول 💵</div>
+            <div class="stat-value" style="color:#34d399;" id="finTotalIncome">0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">إجمالي المصاريف 💸</div>
+            <div class="stat-value" style="color:#f87171;" id="finTotalExpense">0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">الباقي / الصافي 💰</div>
+            <div class="stat-value" style="color:#60a5fa;" id="finTotalRemaining">0.00</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>مدخول اليوم</th>
+              <th>مصروف اليوم</th>
+              <th>الباقي</th>
+              <th>ملاحظة المسؤول</th>
+            </tr>
+          </thead>
+          <tbody id="adminFinanceTableBody"></tbody>
         </table>
       </div>
 
@@ -757,6 +859,50 @@
           </div>
         </div>
         <button class="btn-warning" onclick="recordAbsence()">حفظ تسجيل الغياب</button>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin-bottom:14px;">إدخال مدخول ومصروف اليوم 💰</h3>
+        <div class="form-grid">
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">التاريخ</label>
+            <input type="date" id="finEntryDate" onchange="loadSupervisorFinanceForDate()" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">مدخول اليوم</label>
+            <input type="number" step="0.01" min="0" id="finIncomeInput" placeholder="0.00" oninput="updateSupervisorRemainingPreview()" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">مصروف اليوم</label>
+            <input type="number" step="0.01" min="0" id="finExpenseInput" placeholder="0.00" oninput="updateSupervisorRemainingPreview()" />
+          </div>
+          <div>
+            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">ملاحظة (اختياري)</label>
+            <input type="text" id="finNoteInput" placeholder="مثال: مشتريات، صيانة، إكراميات..." />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg); padding:12px 16px; border-radius:12px; border:1px solid var(--border); margin-bottom:14px;">
+          <span style="color:var(--text-muted); font-size:0.92rem;">الباقي المحسوب لليوم:</span>
+          <strong id="finRemainingPreview" style="font-size:1.15rem; color:#60a5fa; direction:ltr;">0.00</strong>
+        </div>
+        <button class="btn-primary" onclick="saveDailyFinance()">حفظ بيانات اليوم المالية</button>
+      </div>
+
+      <div class="panel-card">
+        <h3 style="margin-bottom:14px;">السجلات المالية المسجلة (تعديل أو حذف عند الخطأ)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>المدخول</th>
+              <th>المصروف</th>
+              <th>الباقي</th>
+              <th>ملاحظة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="supervisorFinancesBody"></tbody>
+        </table>
       </div>
 
       <div class="panel-card">
@@ -908,6 +1054,7 @@
     let employees = JSON.parse(localStorage.getItem("att_employees")) || [...defaultEmployees];
     let logs = JSON.parse(localStorage.getItem("att_logs")) || [];
     let absences = JSON.parse(localStorage.getItem("att_absences")) || [];
+    let finances = JSON.parse(localStorage.getItem("att_finances")) || [];
 
     let db = null;
     let useFirebase = false;
@@ -949,6 +1096,14 @@
         }, err => {
           console.error("Firestore absences error:", err);
         });
+
+        db.collection("finances").onSnapshot(snap => {
+          finances = snap.docs.map(d => d.data());
+          localStorage.setItem("att_finances", JSON.stringify(finances));
+          refreshAllViews();
+        }, err => {
+          console.error("Firestore finances error:", err);
+        });
       } catch (e) {
         console.error("Firebase init error:", e);
         setOfflineBadge();
@@ -965,6 +1120,7 @@
       localStorage.setItem("att_employees", JSON.stringify(employees));
       localStorage.setItem("att_logs", JSON.stringify(logs));
       localStorage.setItem("att_absences", JSON.stringify(absences));
+      localStorage.setItem("att_finances", JSON.stringify(finances));
     }
 
     function upsertEmployee(emp) {
@@ -1055,6 +1211,9 @@
 
     document.getElementById("reportDateInput").value = getTodayStr();
     document.getElementById("absDate").value = getTodayStr();
+    document.getElementById("finEntryDate").value = getTodayStr();
+    document.getElementById("finFromDate").value = getTodayStr();
+    document.getElementById("finToDate").value = getTodayStr();
 
     // =========================================================================
     // 3. KIOSK RENDERING
@@ -1364,11 +1523,14 @@
     function switchAdminTab(tab) {
       document.getElementById("tabLogsBtn").classList.toggle("active", tab === "logs");
       document.getElementById("tabAbsencesAdminBtn").classList.toggle("active", tab === "absences");
+      document.getElementById("tabFinanceAdminBtn").classList.toggle("active", tab === "finance");
       document.getElementById("tabManageBtn").classList.toggle("active", tab === "manage");
 
       document.getElementById("adminLogsTab").style.display = tab === "logs" ? "block" : "none";
       document.getElementById("adminAbsencesTab").style.display = tab === "absences" ? "block" : "none";
+      document.getElementById("adminFinanceTab").style.display = tab === "finance" ? "block" : "none";
       document.getElementById("adminManageTab").style.display = tab === "manage" ? "block" : "none";
+      if (tab === "finance") renderAdminFinance();
     }
 
     function getNotAttendedEmployees(dateStr) {
@@ -1391,6 +1553,7 @@
       document.getElementById("statActive").textContent = String(activeEmpIds.size);
       document.getElementById("statCompleted").textContent = String(completedEmpIds.size);
       document.getElementById("statNotAttended").textContent = String(notAttended.length);
+      renderAdminFinance();
 
       const tbody = document.getElementById("logsTableBody");
       tbody.innerHTML = "";
@@ -1548,9 +1711,231 @@
     }
 
     // =========================================================================
-    // 7. SUPERVISOR VIEW
+    // 7. SUPERVISOR VIEW & FINANCE
     // =========================================================================
+    let currentFinancePeriod = "day";
+
+    function formatMoneyLatin(val) {
+      const num = Number(val) || 0;
+      return num.toFixed(2);
+    }
+
+    function shiftDateStr(dateStr, daysDelta) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + daysDelta);
+      const yyyy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const dd = String(dt.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function loadSupervisorFinanceForDate() {
+      const dateVal = document.getElementById("finEntryDate").value || getTodayStr();
+      const rec = finances.find(f => f.date === dateVal);
+      document.getElementById("finIncomeInput").value = rec ? rec.income : "";
+      document.getElementById("finExpenseInput").value = rec ? rec.expense : "";
+      document.getElementById("finNoteInput").value = rec ? (rec.note || "") : "";
+      updateSupervisorRemainingPreview();
+    }
+
+    function updateSupervisorRemainingPreview() {
+      const inc = parseFloat(document.getElementById("finIncomeInput").value) || 0;
+      const exp = parseFloat(document.getElementById("finExpenseInput").value) || 0;
+      const rem = inc - exp;
+      const el = document.getElementById("finRemainingPreview");
+      el.textContent = formatMoneyLatin(rem);
+      el.style.color = rem < 0 ? "#f87171" : "#34d399";
+    }
+
+    function editFinanceRecord(dateStr) {
+      const rec = finances.find(f => f.date === dateStr);
+      if (!rec) return;
+      document.getElementById("finEntryDate").value = rec.date;
+      document.getElementById("finIncomeInput").value = rec.income;
+      document.getElementById("finExpenseInput").value = rec.expense;
+      document.getElementById("finNoteInput").value = rec.note || "";
+      updateSupervisorRemainingPreview();
+      document.getElementById("finIncomeInput").focus();
+      showToast(`تم تحميل سجل ${formatDateLatin(dateStr)} للتعديل`);
+    }
+
+    function deleteFinanceRecord(dateStr) {
+      if (!confirm(`هل أنت متأكد من حذف السجل المالي لتاريخ ${formatDateLatin(dateStr)}؟`)) return;
+      const id = "fin_" + dateStr;
+      finances = finances.filter(f => f.date !== dateStr);
+      saveLocal();
+      if (useFirebase) {
+        db.collection("finances").doc(id).delete();
+      }
+      if ((document.getElementById("finEntryDate").value || "") === dateStr) {
+        document.getElementById("finIncomeInput").value = "";
+        document.getElementById("finExpenseInput").value = "";
+        document.getElementById("finNoteInput").value = "";
+        updateSupervisorRemainingPreview();
+      }
+      refreshAllViews();
+      showToast("تم حذف السجل المالي");
+    }
+
+    function renderSupervisorFinancesTable() {
+      const tbody = document.getElementById("supervisorFinancesBody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      const sorted = [...finances].sort((a, b) => b.date.localeCompare(a.date));
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد سجلات مالية مسجلة</td></tr>`;
+        return;
+      }
+
+      sorted.forEach(item => {
+        const inc = Number(item.income) || 0;
+        const exp = Number(item.expense) || 0;
+        const rem = inc - exp;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="direction:ltr; text-align:right;"><strong>${formatDateLatin(item.date)}</strong></td>
+          <td style="direction:ltr; text-align:right; color:#34d399; font-weight:700;">${formatMoneyLatin(inc)}</td>
+          <td style="direction:ltr; text-align:right; color:#f87171; font-weight:700;">${formatMoneyLatin(exp)}</td>
+          <td style="direction:ltr; text-align:right; color:${rem < 0 ? "#f87171" : "#60a5fa"}; font-weight:800;">${formatMoneyLatin(rem)}</td>
+          <td>${item.note || "—"}</td>
+          <td style="display:flex; gap:8px;">
+            <button class="btn-outline" style="color:#60a5fa; border-color:#3b82f6; padding:4px 10px; font-size:0.8rem;" onclick="editFinanceRecord('${item.date}')">تعديل</button>
+            <button class="btn-outline" style="color:#f87171; border-color:#ef4444; padding:4px 10px; font-size:0.8rem;" onclick="deleteFinanceRecord('${item.date}')">حذف</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function saveDailyFinance() {
+      const dateVal = document.getElementById("finEntryDate").value || getTodayStr();
+      const incRaw = document.getElementById("finIncomeInput").value;
+      const expRaw = document.getElementById("finExpenseInput").value;
+      const note = document.getElementById("finNoteInput").value.trim();
+
+      if (incRaw === "" && expRaw === "") {
+        alert("يرجى إدخال مدخول اليوم أو مصروف اليوم.");
+        return;
+      }
+
+      const income = Math.max(0, parseFloat(incRaw) || 0);
+      const expense = Math.max(0, parseFloat(expRaw) || 0);
+
+      const record = {
+        id: "fin_" + dateVal,
+        date: dateVal,
+        income,
+        expense,
+        note,
+        updatedAt: new Date().toISOString()
+      };
+
+      const idx = finances.findIndex(f => f.date === dateVal);
+      if (idx > -1) finances[idx] = record;
+      else finances.push(record);
+
+      saveLocal();
+      if (useFirebase) {
+        db.collection("finances").doc(record.id).set(record);
+      }
+      refreshAllViews();
+      showToast(`تم حفظ بيانات ${formatDateLatin(dateVal)} المالية`);
+    }
+
+    function setFinancePeriod(period) {
+      currentFinancePeriod = period;
+      document.getElementById("finPeriodDay").classList.toggle("active", period === "day");
+      document.getElementById("finPeriodWeek").classList.toggle("active", period === "week");
+      document.getElementById("finPeriodMonth").classList.toggle("active", period === "month");
+      document.getElementById("finPeriodCustom").classList.toggle("active", period === "custom");
+
+      const anchorDate = document.getElementById("reportDateInput").value || getTodayStr();
+      if (period === "week") {
+        document.getElementById("finFromDate").value = shiftDateStr(anchorDate, -6);
+        document.getElementById("finToDate").value = anchorDate;
+      } else if (period === "month") {
+        document.getElementById("finFromDate").value = shiftDateStr(anchorDate, -29);
+        document.getElementById("finToDate").value = anchorDate;
+      } else if (period === "day") {
+        document.getElementById("finFromDate").value = anchorDate;
+        document.getElementById("finToDate").value = anchorDate;
+      }
+      renderAdminFinance();
+    }
+
+    function renderAdminFinance() {
+      const anchorDate = document.getElementById("reportDateInput").value || getTodayStr();
+      let fromDate = anchorDate;
+      let toDate = anchorDate;
+      let labelText = `يومي — تاريخ ${formatDateLatin(anchorDate)}`;
+
+      if (currentFinancePeriod === "week") {
+        fromDate = shiftDateStr(anchorDate, -6);
+        toDate = anchorDate;
+        labelText = `أسبوعي — من ${formatDateLatin(fromDate)} إلى ${formatDateLatin(toDate)}`;
+      } else if (currentFinancePeriod === "month") {
+        fromDate = shiftDateStr(anchorDate, -29);
+        toDate = anchorDate;
+        labelText = `شهري — من ${formatDateLatin(fromDate)} إلى ${formatDateLatin(toDate)}`;
+      } else if (currentFinancePeriod === "custom") {
+        fromDate = document.getElementById("finFromDate").value || anchorDate;
+        toDate = document.getElementById("finToDate").value || anchorDate;
+        if (fromDate > toDate) {
+          const tmp = fromDate;
+          fromDate = toDate;
+          toDate = tmp;
+        }
+        labelText = `فترة مخصصة — من ${formatDateLatin(fromDate)} إلى ${formatDateLatin(toDate)}`;
+      }
+
+      document.getElementById("financePeriodLabel").textContent = labelText;
+
+      const filtered = finances
+        .filter(f => f.date >= fromDate && f.date <= toDate)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      filtered.forEach(item => {
+        totalIncome += Number(item.income) || 0;
+        totalExpense += Number(item.expense) || 0;
+      });
+      const totalRemaining = totalIncome - totalExpense;
+
+      document.getElementById("finTotalIncome").textContent = formatMoneyLatin(totalIncome);
+      document.getElementById("finTotalExpense").textContent = formatMoneyLatin(totalExpense);
+      const remEl = document.getElementById("finTotalRemaining");
+      remEl.textContent = formatMoneyLatin(totalRemaining);
+      remEl.style.color = totalRemaining < 0 ? "#f87171" : "#34d399";
+
+      const tbody = document.getElementById("adminFinanceTableBody");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد بيانات مالية مسجلة في هذه الفترة</td></tr>`;
+      } else {
+        filtered.forEach(item => {
+          const inc = Number(item.income) || 0;
+          const exp = Number(item.expense) || 0;
+          const rem = inc - exp;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td style="direction:ltr; text-align:right;"><strong>${formatDateLatin(item.date)}</strong></td>
+            <td style="direction:ltr; text-align:right; color:#34d399; font-weight:700;">${formatMoneyLatin(inc)}</td>
+            <td style="direction:ltr; text-align:right; color:#f87171; font-weight:700;">${formatMoneyLatin(exp)}</td>
+            <td style="direction:ltr; text-align:right; color:${rem < 0 ? "#f87171" : "#60a5fa"}; font-weight:800;">${formatMoneyLatin(rem)}</td>
+            <td>${item.note || "—"}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
     function renderSupervisorView() {
+      loadSupervisorFinanceForDate();
+      renderSupervisorFinancesTable();
       const empSelect = document.getElementById("absEmployeeSelect");
       const repSelect = document.getElementById("absReplacementSelect");
 
