@@ -1,4 +1,4 @@
-const CACHE_NAME = "pointage-coffeehouse-v2";
+const CACHE_NAME = "pointage-coffeehouse-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

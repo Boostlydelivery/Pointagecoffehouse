@@ -561,6 +561,24 @@
       align-items: center;
     }
 
+    .remember-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .remember-box input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
     .toast {
       position: fixed;
       bottom: 24px;
@@ -591,8 +609,8 @@
     </div>
     <div class="header-actions">
       <button class="btn-install" id="installAppBtn" style="display:none;" onclick="installPWA()">📲 تثبيت التطبيق</button>
-      <button class="btn-outline" id="supervisorBtn" onclick="openPinModal('supervisor')">لوحة المسؤول (0208) 🛡️</button>
-      <button class="btn-outline" id="adminBtn" onclick="openPinModal('admin')">لوحة المدير (0102) 🔒</button>
+      <button class="btn-outline" id="supervisorBtn" onclick="openDashboardOrPin('supervisor')">لوحة المسؤول 🛡️</button>
+      <button class="btn-outline" id="adminBtn" onclick="openDashboardOrPin('admin')">لوحة المدير 🔒</button>
     </div>
   </header>
 
@@ -611,7 +629,7 @@
       <div class="employees-grid" id="employeesGrid"></div>
     </section>
 
-    <!-- ADMIN DASHBOARD (PIN: 0102) -->
+    <!-- ADMIN DASHBOARD -->
     <section id="adminView" class="view">
       <div class="top-bar-dashboard">
         <h2>لوحة تحكم المدير</h2>
@@ -620,6 +638,7 @@
             <label for="reportDateInput">تاريخ التقرير:</label>
             <input type="date" id="reportDateInput" onchange="renderAdminDashboard()" />
           </div>
+          <button class="btn-outline" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);" onclick="lockRoleSession('admin')">قفل الجلسة 🔐</button>
           <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
         </div>
       </div>
@@ -707,11 +726,14 @@
       </div>
     </section>
 
-    <!-- SUPERVISOR DASHBOARD (PIN: 0208) -->
+    <!-- SUPERVISOR DASHBOARD -->
     <section id="supervisorView" class="view">
       <div class="top-bar-dashboard">
         <h2>لوحة المسؤول — تسجيل الغياب والتعويض</h2>
-        <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button class="btn-outline" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);" onclick="lockRoleSession('supervisor')">قفل الجلسة 🔐</button>
+          <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
+        </div>
       </div>
 
       <div class="panel-card">
@@ -783,6 +805,11 @@
         <button class="num-btn" onclick="pressNum('0')">0</button>
         <button class="num-btn" style="font-size:1rem;" onclick="backspacePin()">⌫</button>
       </div>
+
+      <label class="remember-box" id="rememberDeviceRow" style="display:none;">
+        <input type="checkbox" id="rememberDeviceCheckbox" checked />
+        <span>تذكر الدخول على هذا الجهاز تلقائياً</span>
+      </label>
 
       <div class="error-msg" id="pinError"></div>
     </div>
@@ -869,6 +896,7 @@
 
     const ADMIN_PIN = "0102";
     const SUPERVISOR_PIN = "0208";
+    const SESSION_STORAGE_KEY = "att_trusted_role_v1";
 
     const defaultEmployees = [
       { id: "e1", name: "أحمد المنصور", role: "باريستا", pin: "1111" },
@@ -1078,11 +1106,49 @@
     }
 
     // =========================================================================
-    // 4. PIN PAD LOGIC
+    // 4. PIN PAD & DEVICE TRUST LOGIC
     // =========================================================================
     let currentPinInput = "";
     let pinMode = "employee";
     let selectedEmployee = null;
+
+    function getTrustedRole() {
+      return localStorage.getItem(SESSION_STORAGE_KEY);
+    }
+
+    function setTrustedRole(role) {
+      localStorage.setItem(SESSION_STORAGE_KEY, role);
+    }
+
+    function clearTrustedRole() {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+
+    function navigateToRole(role) {
+      if (role === "admin") {
+        switchView("adminView");
+        renderAdminDashboard();
+      } else if (role === "supervisor") {
+        switchView("supervisorView");
+        renderSupervisorView();
+      }
+    }
+
+    function openDashboardOrPin(role) {
+      if (getTrustedRole() === role) {
+        navigateToRole(role);
+        return;
+      }
+      openPinModal(role);
+    }
+
+    function lockRoleSession(role) {
+      if (getTrustedRole() === role) {
+        clearTrustedRole();
+      }
+      returnToKiosk();
+      showToast("تم قفل الجلسة على هذا الجهاز");
+    }
 
     function openPinModal(mode, emp = null) {
       pinMode = mode;
@@ -1090,15 +1156,23 @@
       currentPinInput = "";
       document.getElementById("pinError").textContent = "";
 
+      const rememberRow = document.getElementById("rememberDeviceRow");
+      const rememberCheckbox = document.getElementById("rememberDeviceCheckbox");
+
       if (mode === "admin") {
         document.getElementById("pinModalTitle").textContent = "دخول لوحة المدير";
-        document.getElementById("pinModalSubtitle").textContent = "أدخل رمز المدير (0102)";
+        document.getElementById("pinModalSubtitle").textContent = "أدخل الرمز السري الخاص بالمدير";
+        rememberRow.style.display = "flex";
+        rememberCheckbox.checked = true;
       } else if (mode === "supervisor") {
         document.getElementById("pinModalTitle").textContent = "دخول لوحة المسؤول";
-        document.getElementById("pinModalSubtitle").textContent = "أدخل رمز المسؤول (0208)";
+        document.getElementById("pinModalSubtitle").textContent = "أدخل الرمز السري الخاص بالمسؤول";
+        rememberRow.style.display = "flex";
+        rememberCheckbox.checked = true;
       } else {
         document.getElementById("pinModalTitle").textContent = emp.name;
         document.getElementById("pinModalSubtitle").textContent = "أدخل رمزك السري الخاص (4 أرقام)";
+        rememberRow.style.display = "none";
       }
 
       updatePinDots();
@@ -1135,21 +1209,23 @@
     }
 
     function verifyPin() {
+      const remember = document.getElementById("rememberDeviceCheckbox").checked;
+
       if (pinMode === "admin") {
         if (currentPinInput === ADMIN_PIN) {
+          if (remember) setTrustedRole("admin");
           closePinModal();
-          switchView("adminView");
-          renderAdminDashboard();
+          navigateToRole("admin");
         } else {
-          showPinError("رمز المدير غير صحيح");
+          showPinError("الرمز السري غير صحيح");
         }
       } else if (pinMode === "supervisor") {
         if (currentPinInput === SUPERVISOR_PIN) {
+          if (remember) setTrustedRole("supervisor");
           closePinModal();
-          switchView("supervisorView");
-          renderSupervisorView();
+          navigateToRole("supervisor");
         } else {
-          showPinError("رمز المسؤول غير صحيح");
+          showPinError("الرمز السري غير صحيح");
         }
       } else if (pinMode === "employee") {
         if (currentPinInput === selectedEmployee.pin) {
@@ -1472,7 +1548,7 @@
     }
 
     // =========================================================================
-    // 7. SUPERVISOR VIEW (PIN: 0208)
+    // 7. SUPERVISOR VIEW
     // =========================================================================
     function renderSupervisorView() {
       const empSelect = document.getElementById("absEmployeeSelect");
