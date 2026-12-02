@@ -1,6 +1,4 @@
-import os, zipfile
-
-html_code = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -2195,12 +2193,3 @@ html_code = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_code)
-
-with zipfile.ZipFile("pointage-coffeehouse-single-gmt.zip", "w", zipfile.ZIP_DEFLATED) as zf:
-    zf.write("index.html", "index.html")
-
-print("SINGLE_GMT_READY:", os.path.getsize("index.html"), os.path.getsize("pointage-coffeehouse-single-gmt.zip"))
