@@ -729,9 +729,10 @@
         order: 3;
         width: 100%;
         display: flex;
-        justify-content: space-between;
+        flex-direction: column;
         align-items: center;
-        padding: 6px 12px;
+        gap: 2px;
+        padding: 8px 12px;
       }
       .clock-time {
         font-size: 0.98rem;
@@ -761,16 +762,16 @@
       <div class="brand-badge">⏱️</div>
       <div>
         <div>Pointage Coffeehouse</div>
-        <div class="brand-sub">
-          <span class="sync-badge" id="syncBadge">جاري الاتصال بـ Firebase...</span>
-          <span class="gmt-pill">UTC / GMT</span>
-        </div>
       </div>
     </div>
 
     <div class="clock-box">
       <div class="clock-time" id="liveClock">00:00:00</div>
       <div class="clock-date" id="liveDate">02/12/2026</div>
+      <div class="brand-sub" style="justify-content:center; margin-top:4px;">
+        <span class="sync-badge" id="syncBadge">جاري الاتصال بـ Firebase...</span>
+        <span class="gmt-pill">UTC / GMT</span>
+      </div>
     </div>
 
     <div class="header-actions">
@@ -1197,6 +1198,8 @@
 
     let db = null;
     let useFirebase = false;
+    const SELFIE_MAX_AGE_DAYS = 4; // حذف صور اليوم 1 عند الوصول لليوم 5 (فرق 4 أيام)، واليوم 2 عند اليوم 6 وهكذا
+    let lastSelfieCleanupDay = "";
 
     function getAdminPin() {
       return systemPins.adminPin || DEFAULT_ADMIN_PIN;
@@ -1231,6 +1234,7 @@
         db.collection("logs").orderBy("checkInTime", "desc").onSnapshot(snap => {
           logs = snap.docs.map(d => d.data());
           localStorage.setItem("att_logs", JSON.stringify(logs));
+          purgeOldSelfies();
           refreshAllViews();
         }, err => {
           console.error("Firestore logs error:", err);
@@ -1324,6 +1328,53 @@
       saveLocal();
       if (useFirebase) db.collection("absences").doc(id).delete();
       refreshAllViews();
+    }
+
+    function parseDateToUtcMidnightMs(dateStr) {
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function isSelfieExpiredByRollingWindow(logDateStr, todayStr = getTodayStr()) {
+      const logMs = parseDateToUtcMidnightMs(logDateStr);
+      const todayMs = parseDateToUtcMidnightMs(todayStr);
+      if (logMs === null || todayMs === null) return false;
+      const diffDays = Math.floor((todayMs - logMs) / 86400000);
+      return diffDays >= SELFIE_MAX_AGE_DAYS;
+    }
+
+    function purgeOldSelfies() {
+      const todayStr = getTodayStr();
+      let changedLocal = false;
+
+      logs = logs.map(log => {
+        if ((log.checkInPhoto || log.checkOutPhoto) && isSelfieExpiredByRollingWindow(log.date, todayStr)) {
+          changedLocal = true;
+          const cleaned = { ...log, checkInPhoto: null, checkOutPhoto: null };
+          if (useFirebase && db) {
+            db.collection("logs").doc(log.id).set({
+              checkInPhoto: null,
+              checkOutPhoto: null
+            }, { merge: true }).catch(e => console.error("Selfie cleanup error:", e));
+          }
+          return cleaned;
+        }
+        return log;
+      });
+
+      if (changedLocal) {
+        saveLocal();
+        refreshAllViews();
+      }
+    }
+
+    function runDailySelfieMaintenance() {
+      const today = getTodayStr();
+      if (lastSelfieCleanupDay !== today) {
+        lastSelfieCleanupDay = today;
+        purgeOldSelfies();
+      }
     }
 
     // =========================================================================
@@ -1623,8 +1674,8 @@
 
     function captureSelfie(empName, actionType) {
       const canvas = document.createElement("canvas");
-      canvas.width = 240;
-      canvas.height = 180;
+      canvas.width = 160;
+      canvas.height = 120;
       const ctx = canvas.getContext("2d");
 
       if (cameraAvailable) {
@@ -1636,14 +1687,14 @@
         ctx.fillStyle = "#1e293b";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "#38bdf8";
-        ctx.font = "bold 15px Cairo, sans-serif";
+        ctx.font = "bold 11px Cairo, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("صورة محاكاة للتجربة", 120, 75);
+        ctx.fillText("محاكاة سيلفي", 80, 52);
         ctx.fillStyle = "#f8fafc";
-        ctx.font = "13px Cairo, sans-serif";
-        ctx.fillText(`${empName} - ${actionType}`, 120, 105);
+        ctx.font = "10px Cairo, sans-serif";
+        ctx.fillText(`${empName} - ${actionType}`, 80, 74);
       }
-      return canvas.toDataURL("image/jpeg", 0.55);
+      return canvas.toDataURL("image/jpeg", 0.35);
     }
 
     function submitAttendance() {
@@ -2189,6 +2240,8 @@
     }
 
     initFirebase();
+    runDailySelfieMaintenance();
+    setInterval(runDailySelfieMaintenance, 60 * 60 * 1000);
     renderEmployees();
   </script>
 </body>
