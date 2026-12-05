@@ -776,6 +776,7 @@
 
     <div class="header-actions">
       <button class="btn-install" id="installAppBtn" style="display:none;" onclick="installPWA()">📲 تثبيت</button>
+      <button class="btn-outline" id="accountantBtn" onclick="openDashboardOrPin('accountant')">المحاسب 💼</button>
       <button class="btn-outline" id="supervisorBtn" onclick="openDashboardOrPin('supervisor')">لوحة المسؤول 🛡️</button>
       <button class="btn-outline" id="adminBtn" onclick="openDashboardOrPin('admin')">لوحة المدير 🔒</button>
     </div>
@@ -907,7 +908,30 @@
       </div>
     </section>
 
-    <!-- SUPERVISOR / CONTROL PANEL (EMPLOYEES + ADMIN & SUPERVISOR PINS + DAILY FINANCE & ABSENCES) -->
+    <!-- ACCOUNTANT VIEW (ONLY ONE FIELD: المداخيل + حفظ) -->
+    <section id="accountantView" class="view">
+      <div class="top-bar-dashboard">
+        <h2>حساب المحاسب — تسجيل المداخيل</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="btn-outline" style="color:#fbbf24; border-color:rgba(245,158,11,0.4);" onclick="lockRoleSession('accountant')">قفل الجلسة 🔐</button>
+          <button class="btn-primary" onclick="returnToKiosk()">شاشة العمال ↩</button>
+        </div>
+      </div>
+
+      <div class="panel-card" style="max-width:520px; margin:0 auto;">
+        <h3>إدخال المداخيل اليومية</h3>
+        <p id="accountantDateLabel" style="color:var(--text-muted); font-size:0.86rem; margin-bottom:14px;"></p>
+
+        <div style="margin-bottom:16px;">
+          <label for="accIncomeInput" style="display:block; font-size:0.88rem; color:var(--text-muted); margin-bottom:6px; font-weight:700;">المداخيل</label>
+          <input type="number" step="0.01" min="0" id="accIncomeInput" placeholder="0.00" style="width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1.05rem; outline:none; direction:ltr; text-align:right;" />
+        </div>
+
+        <button class="btn-primary" style="width:100%; padding:13px; font-size:1rem;" onclick="saveAccountantIncome()">حفظ</button>
+      </div>
+    </section>
+
+    <!-- SUPERVISOR / CONTROL PANEL (EMPLOYEES + ADMIN, SUPERVISOR & ACCOUNTANT PINS + DAILY FINANCE & ABSENCES) -->
     <section id="supervisorView" class="view">
       <div class="top-bar-dashboard">
         <h2>لوحة المسؤول — إدارة العمال والرموز والسجلات</h2>
@@ -951,9 +975,9 @@
         </table>
       </div>
 
-      <!-- 2. Edit Admin & Supervisor PINs -->
+      <!-- 2. Edit Admin, Supervisor & Accountant PINs -->
       <div class="panel-card">
-        <h3>تعديل رمز المدير ورمز المسؤول</h3>
+        <h3>تعديل رمز المدير ورمز المسؤول ورمز المحاسب</h3>
         <div class="form-grid">
           <div>
             <label for="cfgAdminPin">رمز المدير الحالي / الجديد (4 أرقام)</label>
@@ -962,6 +986,10 @@
           <div>
             <label for="cfgSupervisorPin">رمز المسؤول الحالي / الجديد (4 أرقام)</label>
             <input type="text" id="cfgSupervisorPin" maxlength="4" inputmode="numeric" placeholder="0208" />
+          </div>
+          <div>
+            <label for="cfgAccountantPin">رمز المحاسب الحالي / الجديد (4 أرقام)</label>
+            <input type="text" id="cfgAccountantPin" maxlength="4" inputmode="numeric" placeholder="0309" />
           </div>
           <div style="display:flex; align-items:flex-end;">
             <button class="btn-warning" style="width:100%;" onclick="saveSystemPins()">حفظ الرموز السرية</button>
@@ -1178,6 +1206,7 @@
 
     const DEFAULT_ADMIN_PIN = "0102";
     const DEFAULT_SUPERVISOR_PIN = "0208";
+    const DEFAULT_ACCOUNTANT_PIN = "0309";
     const SESSION_STORAGE_KEY = "att_trusted_role_v1";
 
     const defaultEmployees = [
@@ -1193,7 +1222,8 @@
     let finances = JSON.parse(localStorage.getItem("att_finances")) || [];
     let systemPins = JSON.parse(localStorage.getItem("att_system_pins")) || {
       adminPin: DEFAULT_ADMIN_PIN,
-      supervisorPin: DEFAULT_SUPERVISOR_PIN
+      supervisorPin: DEFAULT_SUPERVISOR_PIN,
+      accountantPin: DEFAULT_ACCOUNTANT_PIN
     };
 
     let db = null;
@@ -1207,6 +1237,10 @@
 
     function getSupervisorPin() {
       return systemPins.supervisorPin || DEFAULT_SUPERVISOR_PIN;
+    }
+
+    function getAccountantPin() {
+      return systemPins.accountantPin || DEFAULT_ACCOUNTANT_PIN;
     }
 
     function initFirebase() {
@@ -1261,7 +1295,8 @@
             const data = doc.data();
             systemPins = {
               adminPin: data.adminPin || DEFAULT_ADMIN_PIN,
-              supervisorPin: data.supervisorPin || DEFAULT_SUPERVISOR_PIN
+              supervisorPin: data.supervisorPin || DEFAULT_SUPERVISOR_PIN,
+              accountantPin: data.accountantPin || DEFAULT_ACCOUNTANT_PIN
             };
             localStorage.setItem("att_system_pins", JSON.stringify(systemPins));
             syncPinInputs();
@@ -1509,6 +1544,9 @@
       } else if (role === "supervisor") {
         switchView("supervisorView");
         renderSupervisorView();
+      } else if (role === "accountant") {
+        switchView("accountantView");
+        renderAccountantView();
       }
     }
 
@@ -1545,6 +1583,11 @@
       } else if (mode === "supervisor") {
         document.getElementById("pinModalTitle").textContent = "دخول لوحة المسؤول";
         document.getElementById("pinModalSubtitle").textContent = "أدخل الرمز السري الخاص بالمسؤول";
+        rememberRow.style.display = "flex";
+        rememberCheckbox.checked = true;
+      } else if (mode === "accountant") {
+        document.getElementById("pinModalTitle").textContent = "دخول حساب المحاسب";
+        document.getElementById("pinModalSubtitle").textContent = "أدخل الرمز السري الخاص بالمحاسب";
         rememberRow.style.display = "flex";
         rememberCheckbox.checked = true;
       } else {
@@ -1602,6 +1645,14 @@
           if (remember) setTrustedRole("supervisor");
           closePinModal();
           navigateToRole("supervisor");
+        } else {
+          showPinError("الرمز السري غير صحيح");
+        }
+      } else if (pinMode === "accountant") {
+        if (currentPinInput === getAccountantPin()) {
+          if (remember) setTrustedRole("accountant");
+          closePinModal();
+          navigateToRole("accountant");
         } else {
           showPinError("الرمز السري غير صحيح");
         }
@@ -1918,25 +1969,71 @@
     function syncPinInputs() {
       const aInput = document.getElementById("cfgAdminPin");
       const sInput = document.getElementById("cfgSupervisorPin");
+      const cInput = document.getElementById("cfgAccountantPin");
       if (aInput) aInput.value = getAdminPin();
       if (sInput) sInput.value = getSupervisorPin();
+      if (cInput) cInput.value = getAccountantPin();
     }
 
     function saveSystemPins() {
       const nextAdmin = document.getElementById("cfgAdminPin").value.trim();
       const nextSup = document.getElementById("cfgSupervisorPin").value.trim();
+      const nextAcc = document.getElementById("cfgAccountantPin").value.trim();
 
-      if (!/^\d{4}$/.test(nextAdmin) || !/^\d{4}$/.test(nextSup)) {
-        alert("يرجى إدخال رمز سري مكوّن من 4 أرقام إنجليزية لكل من المدير والمسؤول.");
+      if (!/^\d{4}$/.test(nextAdmin) || !/^\d{4}$/.test(nextSup) || !/^\d{4}$/.test(nextAcc)) {
+        alert("يرجى إدخال رمز سري مكوّن من 4 أرقام إنجليزية لكل من المدير والمسؤول والمحاسب.");
         return;
       }
 
-      systemPins = { adminPin: nextAdmin, supervisorPin: nextSup };
+      systemPins = { adminPin: nextAdmin, supervisorPin: nextSup, accountantPin: nextAcc };
       saveLocal();
       if (useFirebase) {
         db.collection("settings").doc("roles").set(systemPins);
       }
-      showToast("تم تحديث رمز المدير ورمز المسؤول بنجاح");
+      showToast("تم تحديث الرموز السرية بنجاح");
+    }
+
+    function renderAccountantView() {
+      const today = getTodayStr();
+      const labelEl = document.getElementById("accountantDateLabel");
+      if (labelEl) labelEl.textContent = `التاريخ: ${formatDateLatin(today)} (GMT)`;
+      const rec = finances.find(f => f.date === today);
+      const incInput = document.getElementById("accIncomeInput");
+      if (incInput) incInput.value = rec && rec.income !== undefined ? rec.income : "";
+    }
+
+    function saveAccountantIncome() {
+      const incRaw = document.getElementById("accIncomeInput").value;
+      if (incRaw === "" || isNaN(parseFloat(incRaw))) {
+        alert("يرجى إدخال مبلغ المداخيل.");
+        return;
+      }
+
+      const dateVal = getTodayStr();
+      const income = Math.max(0, parseFloat(incRaw) || 0);
+      const existing = finances.find(f => f.date === dateVal);
+      const expense = existing ? (Number(existing.expense) || 0) : 0;
+      const note = existing ? (existing.note || "") : "";
+
+      const record = {
+        id: "fin_" + dateVal,
+        date: dateVal,
+        income,
+        expense,
+        note,
+        updatedAt: new Date().toISOString()
+      };
+
+      const idx = finances.findIndex(f => f.date === dateVal);
+      if (idx > -1) finances[idx] = record;
+      else finances.push(record);
+
+      saveLocal();
+      if (useFirebase) {
+        db.collection("finances").doc(record.id).set(record);
+      }
+      refreshAllViews();
+      showToast(`تم حفظ المداخيل (${formatMoneyLatin(income)}) لتاريخ ${formatDateLatin(dateVal)}`);
     }
 
     function addEmployee() {
@@ -2097,7 +2194,8 @@
           <td style="direction:ltr; text-align:right; color:#f87171; font-weight:700;">${formatMoneyLatin(exp)}</td>
           <td style="direction:ltr; text-align:right; color:${rem < 0 ? "#f87171" : "#38bdf8"}; font-weight:800;">${formatMoneyLatin(rem)}</td>
           <td>${item.note || "—"}</td>
-          <td style="display:flex; gap:6px;">
+          <td style="display:flex; gap:6px; align-items:center;">
+            <button class="btn-outline" title="تعديل وإدخال المصاريف" aria-label="تعديل وإدخال المصاريف" style="color:#fbbf24; border-color:rgba(245,158,11,0.45); padding:4px 9px; font-size:0.85rem;" onclick="editFinanceRecord('${item.date}')">✏️</button>
             <button class="btn-outline" style="color:#60a5fa; border-color:#3b82f6; padding:4px 10px; font-size:0.78rem;" onclick="editFinanceRecord('${item.date}')">تعديل</button>
             <button class="btn-outline" style="color:#f87171; border-color:#ef4444; padding:4px 10px; font-size:0.78rem;" onclick="deleteFinanceRecord('${item.date}')">حذف</button>
           </td>
@@ -2236,6 +2334,9 @@
       }
       if (document.getElementById("supervisorView").classList.contains("active")) {
         renderSupervisorView();
+      }
+      if (document.getElementById("accountantView").classList.contains("active")) {
+        renderAccountantView();
       }
     }
 
